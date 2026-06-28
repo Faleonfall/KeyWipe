@@ -12,6 +12,12 @@ struct MainView: View {
 
     private var locked: Bool { controller.isLocked }
 
+    // The permission state adds two rows, so it needs more room. Idle and
+    // locked share one height so there is no resize jump between them.
+    private var contentHeight: CGFloat {
+        controller.state == .needsPermission ? 480 : 370
+    }
+
     var body: some View {
         VStack(spacing: 24) {
             VStack(spacing: 10) {
@@ -67,8 +73,8 @@ struct MainView: View {
             .frame(maxWidth: 280)
         }
         .padding(32)
-        .frame(minWidth: 340, maxWidth: .infinity, minHeight: 340, maxHeight: .infinity)
-        .background(WindowConfigurator())
+        .frame(minWidth: 340, maxWidth: .infinity, minHeight: contentHeight, maxHeight: .infinity)
+        .background(WindowConfigurator(contentHeight: contentHeight))
         .background {
             if locked {
                 LinearGradient(

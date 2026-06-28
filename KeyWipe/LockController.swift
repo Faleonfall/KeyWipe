@@ -57,6 +57,7 @@ final class LockController {
         guard PermissionManager.isReady else {
             state = .needsPermission
             PermissionManager.request()
+            startPermissionPolling()
             return
         }
 
@@ -65,6 +66,7 @@ final class LockController {
             onKeyActivity: { [weak self] in self?.dimmer.hide() }
         ) else {
             state = .needsPermission
+            startPermissionPolling()
             return
         }
 
@@ -74,6 +76,32 @@ final class LockController {
     func unlock() {
         blocker.stop()
         state = .idle
+    }
+
+    // While the permission rows are shown, poll so they clear themselves the
+    // moment both grants land, instead of waiting for another Lock tap.
+    private var permissionTimer: Timer?
+
+    private func startPermissionPolling() {
+        permissionTimer?.invalidate()
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                guard self.state == .needsPermission else {
+                    self.stopPermissionPolling()
+                    return
+                }
+                if PermissionManager.isReady {
+                    self.state = .idle
+                    self.stopPermissionPolling()
+                }
+            }
+        }
+    }
+
+    private func stopPermissionPolling() {
+        permissionTimer?.invalidate()
+        permissionTimer = nil
     }
 
     // Blacks out every display for cleaning the screen. Not real display

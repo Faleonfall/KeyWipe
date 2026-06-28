@@ -7,6 +7,18 @@ import AppKit
 // 2. Catch a double-click on empty space and zoom the window, since the
 //    hidden titlebar means there is no native titlebar strip to double-click.
 struct WindowConfigurator: NSViewRepresentable {
+    // Target content height for the current state. Setting contentMinSize is
+    // not enough: it only blocks shrinking, it does not resize an open window
+    // when content grows (e.g. the permission rows appear). So resize here when
+    // this value changes.
+    var contentHeight: CGFloat
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator {
+        var lastHeight: CGFloat?
+    }
+
     func makeNSView(context: Context) -> NSView {
         let view = ZoomCatcherView()
         DispatchQueue.main.async {
@@ -43,7 +55,20 @@ struct WindowConfigurator: NSViewRepresentable {
         return view
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: NSView, context: Context) {
+        // Only act when the target actually changes, so normal re-renders (hover,
+        // press) and a user zoom or manual resize are left alone.
+        guard context.coordinator.lastHeight != contentHeight else { return }
+        context.coordinator.lastHeight = contentHeight
+        guard let window = nsView.window else { return }
+
+        let delta = contentHeight - window.contentLayoutRect.height
+        guard abs(delta) > 0.5 else { return }
+        var frame = window.frame
+        frame.size.height += delta
+        frame.origin.y -= delta   // keep the top edge fixed
+        window.setFrame(frame, display: true, animate: true)
+    }
 }
 
 // A double-click on empty space zooms the window, the way double-clicking a

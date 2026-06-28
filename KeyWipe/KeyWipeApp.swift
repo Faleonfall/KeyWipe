@@ -10,6 +10,6 @@ struct KeyWipeApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
-        .defaultSize(width: 360, height: 360)
+        .defaultSize(width: 360, height: 370)
     }
 }
