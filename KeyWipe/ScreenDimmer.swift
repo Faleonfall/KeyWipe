@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 
 // Covers every display with a black window so the screen can be wiped. This
 // is NOT real display sleep, so it never triggers the screen lock and the
@@ -15,8 +16,13 @@ final class ScreenDimmer {
     // it set up for the dim (e.g. a transient key tap).
     var onHide: (() -> Void)?
 
-    func show() {
+    // origin is a global screen point (the click). The black iris grows from
+    // there to cover every display, like an old-movie circle wipe.
+    func show(from origin: CGPoint? = nil) {
         guard windows.isEmpty else { return }
+
+        let start = origin ?? CGPoint(x: NSScreen.main?.frame.midX ?? 0,
+                                      y: NSScreen.main?.frame.midY ?? 0)
 
         for screen in NSScreen.screens {
             let window = NSWindow(
@@ -25,8 +31,8 @@ final class ScreenDimmer {
                 backing: .buffered,
                 defer: false
             )
-            window.backgroundColor = .black
-            window.isOpaque = true
+            window.backgroundColor = .clear
+            window.isOpaque = false
             window.level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             window.ignoresMouseEvents = false   // swallow clicks, no pass-through
@@ -34,6 +40,8 @@ final class ScreenDimmer {
             window.setFrame(screen.frame, display: true)
             window.orderFrontRegardless()
             windows.append(window)
+
+            irisIn(window: window, screen: screen, globalOrigin: start)
         }
 
         NSCursor.hide()
@@ -62,6 +70,46 @@ final class ScreenDimmer {
             }
             return nil   // consume; never pass through to the UI below
         }
+    }
+
+    // Grows a black circle from globalOrigin until it covers the screen.
+    private func irisIn(window: NSWindow, screen: NSScreen, globalOrigin: CGPoint) {
+        guard let content = window.contentView else { return }
+        content.wantsLayer = true
+
+        let black = CALayer()
+        black.frame = content.bounds
+        black.backgroundColor = NSColor.black.cgColor
+        black.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
+        content.layer?.addSublayer(black)
+
+        // Local point inside this screen (layers are y-up like the global space).
+        let local = CGPoint(x: globalOrigin.x - screen.frame.minX,
+                            y: globalOrigin.y - screen.frame.minY)
+        let r = maxRadius(from: local, in: content.bounds)
+
+        let mask = CAShapeLayer()
+        func circle(_ radius: CGFloat) -> CGPath {
+            CGPath(ellipseIn: CGRect(x: local.x - radius, y: local.y - radius,
+                                     width: radius * 2, height: radius * 2),
+                   transform: nil)
+        }
+        mask.path = circle(r)
+        black.mask = mask
+
+        let grow = CABasicAnimation(keyPath: "path")
+        grow.fromValue = circle(1)
+        grow.toValue = circle(r)
+        grow.duration = 0.28
+        grow.timingFunction = CAMediaTimingFunction(name: .easeIn)
+        mask.add(grow, forKey: "iris")
+    }
+
+    // Farthest distance from a point to the rect corners, so the circle covers.
+    private func maxRadius(from point: CGPoint, in rect: CGRect) -> CGFloat {
+        let dx = max(point.x - rect.minX, rect.maxX - point.x)
+        let dy = max(point.y - rect.minY, rect.maxY - point.y)
+        return (dx * dx + dy * dy).squareRoot()
     }
 
     private func dismissIfArmed() {

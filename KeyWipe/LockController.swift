@@ -125,6 +125,7 @@ final class LockController {
             self.blocker.stop()
             self.blockerStartedForDim = false
         }
-        dimmer.show()
+        // Grow the black iris from the cursor (the button that was clicked).
+        dimmer.show(from: NSEvent.mouseLocation)
     }
 }

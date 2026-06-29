@@ -12,6 +12,21 @@ struct MainView: View {
 
     private var locked: Bool { controller.isLocked }
 
+    // Easter egg: tap the keyboard glyph 10 times within 3s to toggle a fancy
+    // rainbow background.
+    @State private var fancy = false
+    @State private var tapStamps: [TimeInterval] = []
+
+    private func registerEasterEggTap() {
+        let now = ProcessInfo.processInfo.systemUptime
+        tapStamps.append(now)
+        tapStamps = tapStamps.filter { now - $0 < 3 }
+        if tapStamps.count >= 10 {
+            tapStamps.removeAll()
+            fancy.toggle()
+        }
+    }
+
     // The permission state adds two rows, so it needs more room. Idle and
     // locked share one height so there is no resize jump between them.
     private var contentHeight: CGFloat {
@@ -23,7 +38,7 @@ struct MainView: View {
             VStack(spacing: 10) {
                 Image(systemName: "keyboard")
                     .font(.system(size: 56, weight: .light))
-                    .foregroundStyle(locked ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
+                    .foregroundStyle(locked || fancy ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
                     .frame(width: 110, height: 70)
                     .overlay(alignment: .topTrailing) {
                         if locked {
@@ -35,16 +50,20 @@ struct MainView: View {
                                 .transition(.scale.combined(with: .opacity))
                         }
                     }
+                    .contentShape(Rectangle())
+                    .onTapGesture { registerEasterEggTap() }
                 Text("KeyWipe")
                     .font(.system(size: 28, weight: .bold, design: .rounded))
-                    .foregroundStyle(locked ? .white : .primary)
+                    .foregroundStyle(locked || fancy ? .white : .primary)
+                    .shadow(color: .black.opacity(fancy ? 0.35 : 0), radius: 3, y: 1)
             }
 
             VStack(spacing: Metrics.stack) {
                 Text(statusText)
                     .font(.body)
-                    .foregroundStyle(locked ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(locked || fancy ? AnyShapeStyle(.white.opacity(0.9)) : AnyShapeStyle(.secondary))
                     .multilineTextAlignment(.center)
+                    .shadow(color: .black.opacity(fancy ? 0.35 : 0), radius: 3, y: 1)
 
                 if controller.state == .needsPermission {
                     PillButton(title: "Open Input Monitoring", systemImage: "eye", kind: .secondary) {
@@ -83,11 +102,25 @@ struct MainView: View {
                     startPoint: .top, endPoint: .bottom
                 )
                 .ignoresSafeArea()
+            } else if fancy {
+                TimelineView(.animation) { context in
+                    let angle = context.date.timeIntervalSinceReferenceDate
+                        .truncatingRemainder(dividingBy: 8) / 8 * 360
+                    AngularGradient(
+                        colors: [.purple, .blue, .cyan, .green, .yellow, .orange, .red, .pink, .purple],
+                        center: .center
+                    )
+                    .rotationEffect(.degrees(angle))
+                    .scaleEffect(1.7)   // cover the corners while rotating
+                    .ignoresSafeArea()
+                }
+                .ignoresSafeArea()
             } else {
                 Color(.windowBackgroundColor).ignoresSafeArea()
             }
         }
         .animation(.smooth(duration: 0.3), value: locked)
+        .animation(.smooth(duration: 0.4), value: fancy)
     }
 
     private var statusText: String {
