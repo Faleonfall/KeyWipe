@@ -1,5 +1,5 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 // Sits behind the content. Two jobs:
 // 1. Configure the window once it exists: open centered every launch, no
@@ -66,11 +66,12 @@ struct WindowConfigurator: NSViewRepresentable {
         guard abs(delta) > 0.5 else { return }
         var frame = window.frame
         frame.size.height += delta
-        frame.origin.y -= delta   // keep the top edge fixed
+        frame.origin.y -= delta  // keep the top edge fixed
         window.setFrame(frame, display: true, animate: true)
     }
 }
 
+// MARK: - Zoom catcher
 // A double-click on empty space zooms the window, the way double-clicking a
 // titlebar would. Single clicks and drags fall through to window moving.
 private final class ZoomCatcherView: NSView {

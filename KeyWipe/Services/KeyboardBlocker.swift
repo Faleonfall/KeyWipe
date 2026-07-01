@@ -1,5 +1,5 @@
-import Foundation
 import CoreGraphics
+import Foundation
 
 // Installs a CGEventTap that swallows every key while active, so the keyboard
 // can be cleaned without typing or system beeps. Escape + Backspace held
@@ -23,9 +23,11 @@ final class KeyboardBlocker {
     // onKeyActivity fires on the main thread for any swallowed key, so callers
     // can react (e.g. dismiss the screen dimmer) even though keys are blocked.
     @discardableResult
-    func start(onUnlockCombo: @escaping () -> Void,
-               onKeyActivity: @escaping () -> Void,
-               remapCapsLock: Bool = true) -> Bool {
+    func start(
+        onUnlockCombo: @escaping () -> Void,
+        onKeyActivity: @escaping () -> Void,
+        remapCapsLock: Bool = true
+    ) -> Bool {
         guard tap == nil else { return true }
 
         KeyboardBlocker.onUnlockCombo = onUnlockCombo
@@ -35,10 +37,11 @@ final class KeyboardBlocker {
         // keyDown/keyUp cover normal keys; flagsChanged covers Caps Lock and
         // other modifiers; systemDefined (14) covers media / F-row keys.
         let systemDefined: UInt32 = 14
-        let mask = (1 << CGEventType.keyDown.rawValue)
-                 | (1 << CGEventType.keyUp.rawValue)
-                 | (1 << CGEventType.flagsChanged.rawValue)
-                 | (1 << systemDefined)
+        let mask =
+            (1 << CGEventType.keyDown.rawValue)
+            | (1 << CGEventType.keyUp.rawValue)
+            | (1 << CGEventType.flagsChanged.rawValue)
+            | (1 << systemDefined)
 
         // The callback is a C function pointer: it cannot capture state, so
         // it runs nonisolated and only touches static state.
@@ -49,35 +52,38 @@ final class KeyboardBlocker {
                 if code == KeyboardBlocker.escKey || code == KeyboardBlocker.backspaceKey {
                     KeyboardBlocker.heldComboKeys.insert(code)
                     if KeyboardBlocker.heldComboKeys.contains(KeyboardBlocker.escKey),
-                       KeyboardBlocker.heldComboKeys.contains(KeyboardBlocker.backspaceKey) {
+                        KeyboardBlocker.heldComboKeys.contains(KeyboardBlocker.backspaceKey)
+                    {
                         let handler = KeyboardBlocker.onUnlockCombo
                         DispatchQueue.main.async { handler?() }
                     }
                 }
                 let activity = KeyboardBlocker.onKeyActivity
                 DispatchQueue.main.async { activity?() }
-                return nil   // swallow every key while locked (no beeps)
+                return nil  // swallow every key while locked (no beeps)
             } else if type == .keyUp {
                 KeyboardBlocker.heldComboKeys.remove(code)
                 return nil
             } else if type == .flagsChanged || type.rawValue == 14 {
                 let activity = KeyboardBlocker.onKeyActivity
                 DispatchQueue.main.async { activity?() }
-                return nil   // Caps Lock, other modifiers, media / F keys
+                return nil  // Caps Lock, other modifiers, media / F keys
             } else if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
                 KeyboardBlocker.reenableActiveTap()
             }
             return Unmanaged.passUnretained(event)
         }
 
-        guard let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: CGEventMask(mask),
-            callback: callback,
-            userInfo: nil
-        ) else {
+        guard
+            let tap = CGEvent.tapCreate(
+                tap: .cgSessionEventTap,
+                place: .headInsertEventTap,
+                options: .defaultTap,
+                eventsOfInterest: CGEventMask(mask),
+                callback: callback,
+                userInfo: nil
+            )
+        else {
             return false
         }
 
@@ -100,7 +106,8 @@ final class KeyboardBlocker {
     // Caps Lock toggles below the session event tap, so swallow it by
     // remapping the key to no-op via hidutil while locked, then restore.
     private func setCapsLockDisabled(_ disabled: Bool) {
-        let mapping = disabled
+        let mapping =
+            disabled
             ? #"{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":0x700000039,"HIDKeyboardModifierMappingDst":0x0}]}"#
             : #"{"UserKeyMapping":[]}"#
         let process = Process()
@@ -111,7 +118,7 @@ final class KeyboardBlocker {
 
     func stop() {
         if capsRemapped {
-            setCapsLockDisabled(false)   // restore Caps Lock
+            setCapsLockDisabled(false)  // restore Caps Lock
             capsRemapped = false
         }
         if let tap {
@@ -129,7 +136,6 @@ final class KeyboardBlocker {
     }
 
     // MARK: - Tap re-enable on system disable
-
     nonisolated(unsafe) private static var activeTap: CFMachPort?
 
     nonisolated private static func reenableActiveTap() {
@@ -139,7 +145,6 @@ final class KeyboardBlocker {
     }
 
     // MARK: - Unlock combo state (touched only from the tap callback / main)
-
     nonisolated(unsafe) private static var onUnlockCombo: (() -> Void)?
     nonisolated(unsafe) private static var onKeyActivity: (() -> Void)?
     nonisolated(unsafe) private static var heldComboKeys: Set<Int64> = []

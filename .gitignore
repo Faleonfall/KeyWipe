@@ -1,27 +1,59 @@
-# macOS
-.DS_Store
-
-# Xcode
-build/
-DerivedData/
-*.xcuserstate
-*.xcscmblueprint
+# User data and personal settings
 xcuserdata/
-*.moved-aside
-*.hmap
-*.ipa
-*.dSYM.zip
-*.dSYM
+*.xcuserstate
 
-# Xcode user-specific project settings
-*.xcodeproj/project.xcworkspace/xcuserdata/
-*.xcodeproj/xcuserdata/
+# Xcode 12+ workspace metadata
 *.xcworkspace/xcuserdata/
+*.xcworkspace/xcshareddata/
+
+# Derived data and build products
+DerivedData/
+build/
+
+# Isolated CLI build output (scripts/xc.sh)
+.build-cli/
 
 # Swift Package Manager
 .swiftpm/
 .build/
+Package.resolved
 
-# Distribution artifacts
-*.dmg
+# App packaging
 *.app.zip
+*.dmg
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Code coverage & profiling
+*.xccoverage
+*.gcno
+*.gcda
+*.profdata
+
+# Code Injection tools (e.g. InjectionIII)
+iOSInjectionProject/
+
+# Environment & secrets
+.env
+*.xcconfig.local
+
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Thumbnails
+._*
+
+# Temporary files
+*.moved-aside
+*.swp
+*.tmp
+
+# Logs
+*.log
+
+# Xcode backup and index data
+*.xccheckout
+*.xcscmblueprint

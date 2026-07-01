@@ -1,5 +1,5 @@
-import Foundation
 import AppKit
+import Foundation
 
 // Drives the lock state and owns the keyboard blocker.
 @MainActor
@@ -51,6 +51,7 @@ final class LockController {
         )
     }
 
+    // MARK: - Lock
     func lock() {
         guard !isLocked else { return }
 
@@ -61,10 +62,12 @@ final class LockController {
             return
         }
 
-        guard blocker.start(
-            onUnlockCombo: { [weak self] in self?.unlock() },
-            onKeyActivity: { [weak self] in self?.dimmer.hide() }
-        ) else {
+        guard
+            blocker.start(
+                onUnlockCombo: { [weak self] in self?.unlock() },
+                onKeyActivity: { [weak self] in self?.dimmer.hide() }
+            )
+        else {
             state = .needsPermission
             startPermissionPolling()
             return
@@ -78,13 +81,15 @@ final class LockController {
         state = .idle
     }
 
+    // MARK: - Permission polling
     // While the permission rows are shown, poll so they clear themselves the
     // moment both grants land, instead of waiting for another Lock tap.
     private var permissionTimer: Timer?
 
     private func startPermissionPolling() {
         permissionTimer?.invalidate()
-        permissionTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { [weak self] _ in
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) {
+            [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 guard self.state == .needsPermission else {
@@ -104,6 +109,7 @@ final class LockController {
         permissionTimer = nil
     }
 
+    // MARK: - Screen dimming
     // Blacks out every display for cleaning the screen. Not real display
     // sleep, so it never locks the screen and the keyboard stays locked. Any
     // mouse move or input dismisses it.

@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+# Format only staged Swift files with Apple swift-format, then re-stage them.
+
+staged_files="$(mktemp)"
+trap 'rm -f "$staged_files"' EXIT
+
+git diff --cached --name-only -z --diff-filter=d -- '*.swift' > "$staged_files"
+
+if [ -s "$staged_files" ]; then
+  xargs -0 xcrun swift-format format --in-place -- < "$staged_files"
+  xargs -0 git add -- < "$staged_files"
+fi

@@ -1,6 +1,6 @@
-import Foundation
 import AppKit
 import ApplicationServices
+import Foundation
 
 // Checks and routes the user to the permissions a suppressing event tap
 // needs: Input Monitoring and Accessibility.
@@ -17,7 +17,7 @@ enum PermissionManager {
     static var isReady: Bool {
         hasInputMonitoring && hasAccessibility
     }
-  
+
     // Prompts the OS for both permissions (shows the system dialogs once).
     static func request() {
         if !hasInputMonitoring {
@@ -30,6 +30,7 @@ enum PermissionManager {
         }
     }
 
+    // MARK: - Settings routing
     static func openInputMonitoringSettings() {
         open("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")
     }

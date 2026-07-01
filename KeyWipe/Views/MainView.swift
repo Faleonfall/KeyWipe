@@ -12,6 +12,7 @@ struct MainView: View {
 
     private var locked: Bool { controller.isLocked }
 
+    // MARK: - Easter egg
     // Easter egg: tap the keyboard glyph 10 times within 3s to toggle a fancy
     // rainbow background.
     @State private var fancy = false
@@ -61,15 +62,21 @@ struct MainView: View {
             VStack(spacing: Metrics.stack) {
                 Text(statusText)
                     .font(.body)
-                    .foregroundStyle(locked || fancy ? AnyShapeStyle(.white.opacity(0.9)) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(
+                        locked || fancy
+                            ? AnyShapeStyle(.white.opacity(0.9)) : AnyShapeStyle(.secondary)
+                    )
                     .multilineTextAlignment(.center)
                     .shadow(color: .black.opacity(fancy ? 0.35 : 0), radius: 3, y: 1)
 
                 if controller.state == .needsPermission {
-                    PillButton(title: "Open Input Monitoring", systemImage: "eye", kind: .secondary) {
+                    PillButton(title: "Open Input Monitoring", systemImage: "eye", kind: .secondary)
+                    {
                         PermissionManager.openInputMonitoringSettings()
                     }
-                    PillButton(title: "Open Accessibility", systemImage: "accessibility", kind: .secondary) {
+                    PillButton(
+                        title: "Open Accessibility", systemImage: "accessibility", kind: .secondary
+                    ) {
                         PermissionManager.openAccessibilitySettings()
                     }
                 }
@@ -78,14 +85,18 @@ struct MainView: View {
                     HoldToUnlockButton { controller.unlock() }
                         .transition(.identity)
                 } else {
-                    PillButton(title: "Lock keyboard", systemImage: "lock.open.fill", kind: .prominent) {
+                    PillButton(
+                        title: "Lock keyboard", systemImage: "lock.open.fill", kind: .prominent
+                    ) {
                         controller.lock()
                     }
                     .transition(.identity)
                 }
 
-                PillButton(title: "Turn off screen", systemImage: "moon.fill",
-                           kind: locked ? .translucent : .secondary) {
+                PillButton(
+                    title: "Turn off screen", systemImage: "moon.fill",
+                    kind: locked ? .translucent : .secondary
+                ) {
                     controller.turnOffScreen()
                 }
             }
@@ -97,21 +108,26 @@ struct MainView: View {
         .background {
             if locked {
                 LinearGradient(
-                    colors: [Color(red: 0.36, green: 0.55, blue: 0.94),
-                             Color(red: 0.55, green: 0.24, blue: 1.0)],
+                    colors: [
+                        Color(red: 0.36, green: 0.55, blue: 0.94),
+                        Color(red: 0.55, green: 0.24, blue: 1.0),
+                    ],
                     startPoint: .top, endPoint: .bottom
                 )
                 .ignoresSafeArea()
             } else if fancy {
                 TimelineView(.animation) { context in
-                    let angle = context.date.timeIntervalSinceReferenceDate
+                    let angle =
+                        context.date.timeIntervalSinceReferenceDate
                         .truncatingRemainder(dividingBy: 8) / 8 * 360
                     AngularGradient(
-                        colors: [.purple, .blue, .cyan, .green, .yellow, .orange, .red, .pink, .purple],
+                        colors: [
+                            .purple, .blue, .cyan, .green, .yellow, .orange, .red, .pink, .purple,
+                        ],
                         center: .center
                     )
                     .rotationEffect(.degrees(angle))
-                    .scaleEffect(1.7)   // cover the corners while rotating
+                    .scaleEffect(1.7)  // cover the corners while rotating
                     .ignoresSafeArea()
                 }
                 .ignoresSafeArea()
@@ -123,6 +139,7 @@ struct MainView: View {
         .animation(.smooth(duration: 0.4), value: fancy)
     }
 
+    // MARK: - Status text
     private var statusText: String {
         switch controller.state {
         case .idle: "Ready. All keys will be blocked."
@@ -132,6 +149,7 @@ struct MainView: View {
     }
 }
 
+// MARK: - Pill button
 // Shared tap button: full width, pill height, capsule shape. Backed by
 // PressCatcher so trackpad gestures (pinch etc.) cannot trigger it.
 private struct PillButton: View {
@@ -175,6 +193,7 @@ private struct PillButton: View {
     }
 }
 
+// MARK: - Hold to unlock
 // Hold ~1.5s to unlock. Backed by PressCatcher (real mouse-button events),
 // so trackpad pinches and stray gestures cannot trigger it - only a genuine
 // sustained click.
@@ -195,15 +214,19 @@ private struct HoldToUnlockButton: View {
                     .fill(.white.opacity(0.45))
                     .frame(width: geo.size.width * progress)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Label(holding ? "Keep holding…" : "Hold to unlock",
-                      systemImage: "lock.fill")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white)
+                Label(
+                    holding ? "Keep holding…" : "Hold to unlock",
+                    systemImage: "lock.fill"
+                )
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.white)
             }
             .clipShape(Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.5), lineWidth: 1))
-            .overlay(PressCatcher(onPressChanged: setHolding,
-                                  onHoverChanged: { hovering = $0 }))
+            .overlay(
+                PressCatcher(
+                    onPressChanged: setHolding,
+                    onHoverChanged: { hovering = $0 }))
         }
         .frame(height: Metrics.pill)
         .scaleEffect(holding ? 0.98 : (hovering ? 1.02 : 1))

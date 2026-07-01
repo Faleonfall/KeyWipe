@@ -61,17 +61,41 @@
 		CB87FB962FF073290093AE61 /* KeyWipe */ = {
 			isa = PBXGroup;
 			children = (
-				CB87FB8F2FF073290093AE61 /* KeyboardBlocker.swift */,
 				CB87FB902FF073290093AE61 /* KeyWipeApp.swift */,
-				CB87FB912FF073290093AE61 /* LockController.swift */,
-				CB87FB922FF073290093AE61 /* MainView.swift */,
-				CB87FB932FF073290093AE61 /* PermissionManager.swift */,
-				CB87FB942FF073290093AE61 /* PressCatcher.swift */,
-				CB87FB952FF073290093AE61 /* ScreenDimmer.swift */,
-				CB87FBA02FF073290093AE61 /* WindowConfigurator.swift */,
+				CB87FBB02FF073290093AE61 /* Models */,
+				CB87FBB12FF073290093AE61 /* Views */,
+				CB87FBB22FF073290093AE61 /* Services */,
 				CB87FB8E2FF073290093AE61 /* Assets.xcassets */,
 			);
 			path = KeyWipe;
+			sourceTree = "<group>";
+		};
+		CB87FBB02FF073290093AE61 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				CB87FB912FF073290093AE61 /* LockController.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		CB87FBB12FF073290093AE61 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				CB87FB922FF073290093AE61 /* MainView.swift */,
+				CB87FB942FF073290093AE61 /* PressCatcher.swift */,
+				CB87FBA02FF073290093AE61 /* WindowConfigurator.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		CB87FBB22FF073290093AE61 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				CB87FB8F2FF073290093AE61 /* KeyboardBlocker.swift */,
+				CB87FB932FF073290093AE61 /* PermissionManager.swift */,
+				CB87FB952FF073290093AE61 /* ScreenDimmer.swift */,
+			);
+			path = Services;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */

@@ -21,8 +21,11 @@ final class ScreenDimmer {
     func show(from origin: CGPoint? = nil) {
         guard windows.isEmpty else { return }
 
-        let start = origin ?? CGPoint(x: NSScreen.main?.frame.midX ?? 0,
-                                      y: NSScreen.main?.frame.midY ?? 0)
+        let start =
+            origin
+            ?? CGPoint(
+                x: NSScreen.main?.frame.midX ?? 0,
+                y: NSScreen.main?.frame.midY ?? 0)
 
         for screen in NSScreen.screens {
             let window = NSWindow(
@@ -35,7 +38,7 @@ final class ScreenDimmer {
             window.isOpaque = false
             window.level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-            window.ignoresMouseEvents = false   // swallow clicks, no pass-through
+            window.ignoresMouseEvents = false  // swallow clicks, no pass-through
             window.acceptsMouseMovedEvents = true
             window.setFrame(screen.frame, display: true)
             window.orderFrontRegardless()
@@ -68,10 +71,11 @@ final class ScreenDimmer {
             MainActor.assumeIsolated {
                 if self?.armed == true { self?.hide() }
             }
-            return nil   // consume; never pass through to the UI below
+            return nil  // consume; never pass through to the UI below
         }
     }
 
+    // MARK: - Iris animation
     // Grows a black circle from globalOrigin until it covers the screen.
     private func irisIn(window: NSWindow, screen: NSScreen, globalOrigin: CGPoint) {
         guard let content = window.contentView else { return }
@@ -84,15 +88,18 @@ final class ScreenDimmer {
         content.layer?.addSublayer(black)
 
         // Local point inside this screen (layers are y-up like the global space).
-        let local = CGPoint(x: globalOrigin.x - screen.frame.minX,
-                            y: globalOrigin.y - screen.frame.minY)
+        let local = CGPoint(
+            x: globalOrigin.x - screen.frame.minX,
+            y: globalOrigin.y - screen.frame.minY)
         let r = maxRadius(from: local, in: content.bounds)
 
         let mask = CAShapeLayer()
         func circle(_ radius: CGFloat) -> CGPath {
-            CGPath(ellipseIn: CGRect(x: local.x - radius, y: local.y - radius,
-                                     width: radius * 2, height: radius * 2),
-                   transform: nil)
+            CGPath(
+                ellipseIn: CGRect(
+                    x: local.x - radius, y: local.y - radius,
+                    width: radius * 2, height: radius * 2),
+                transform: nil)
         }
         mask.path = circle(r)
         black.mask = mask
@@ -112,6 +119,7 @@ final class ScreenDimmer {
         return (dx * dx + dy * dy).squareRoot()
     }
 
+    // MARK: - Dismissal
     private func dismissIfArmed() {
         if armed { hide() }
     }
@@ -121,8 +129,14 @@ final class ScreenDimmer {
         NSCursor.unhide()
         windows.forEach { $0.orderOut(nil) }
         windows.removeAll()
-        if let monitor = globalMonitor { NSEvent.removeMonitor(monitor); globalMonitor = nil }
-        if let monitor = localMonitor { NSEvent.removeMonitor(monitor); localMonitor = nil }
+        if let monitor = globalMonitor {
+            NSEvent.removeMonitor(monitor)
+            globalMonitor = nil
+        }
+        if let monitor = localMonitor {
+            NSEvent.removeMonitor(monitor)
+            localMonitor = nil
+        }
         onHide?()
     }
 }

@@ -1,5 +1,5 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 // AppKit-backed press/click catcher. Responds only to genuine mouse-button
 // events through the responder chain, NOT to trackpad gestures that macOS
@@ -27,6 +27,7 @@ struct PressCatcher: NSViewRepresentable {
         view.onClick = onClick
     }
 
+    // MARK: - Catcher view
     final class CatcherView: NSView {
         var onPressChanged: (Bool) -> Void = { _ in }
         var onHoverChanged: (Bool) -> Void = { _ in }
@@ -55,11 +56,12 @@ struct PressCatcher: NSViewRepresentable {
         override func updateTrackingAreas() {
             super.updateTrackingAreas()
             trackingAreas.forEach(removeTrackingArea)
-            addTrackingArea(NSTrackingArea(
-                rect: bounds,
-                options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect],
-                owner: self
-            ))
+            addTrackingArea(
+                NSTrackingArea(
+                    rect: bounds,
+                    options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect],
+                    owner: self
+                ))
         }
 
         override func mouseEntered(with event: NSEvent) {
