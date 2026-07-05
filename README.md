@@ -50,6 +50,15 @@ KeyWipe needs **Input Monitoring** and **Accessibility** (System Settings ->
 Privacy & Security) and runs without a sandbox, since the event tap needs
 system-wide key access. Grant both, then relaunch.
 
+To install a downloaded release without losing the grants on every update,
+create a self-signed "KeyWipe Signing" certificate once (Keychain Access ->
+Certificate Assistant -> Create a Certificate, type Code Signing) and install
+with:
+
+```bash
+scripts/install.sh   # finds the mounted dmg or ~/Downloads, re-signs, installs
+```
+
 If a rebuild leaves the app stuck asking for permissions you already granted
 (each ad hoc rebuild changes the code signature, so macOS treats it as a new
 app), reset both and grant again:

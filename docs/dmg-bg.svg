@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1120" viewBox="0 0 1120 1120">
+  <!-- transparent background: only the arrow and caption, so the Finder
+       window keeps its native background at any size and appearance.
+       content band 240..880 maps to the final 1120x640 crop; icon centers
+       land at x 280 and 840, y 520 here (280 in the crop) -->
+  <text x="560" y="370" font-family="-apple-system, Helvetica Neue, Helvetica, Arial" font-size="36" fill="#93939a" text-anchor="middle">Drag KeyWipe into Applications</text>
+  <g stroke="#a9a9b0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <line x1="470" y1="520" x2="630" y2="520"/>
+    <path d="M 590 480 L 645 520 L 590 560"/>
+  </g>
+</svg>

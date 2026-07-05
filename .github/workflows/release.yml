@@ -59,19 +59,20 @@ jobs:
 
       - name: Package dmg
         run: |
+          brew install create-dmg
           mkdir -p dmg-root
           cp -R .build-ci/Build/Products/Release/KeyWipe.app dmg-root/
-          ln -s /Applications dmg-root/Applications
-          # hdiutil is flaky on CI runners (intermittent "resource busy"), retry a few times
-          for i in 1 2 3 4 5; do
-            if hdiutil create -volname "KeyWipe" -srcfolder dmg-root -ov -format UDZO \
-              "KeyWipe-${{ steps.version.outputs.version }}.dmg"; then
-              exit 0
-            fi
-            echo "hdiutil failed, retry $i"
-            sleep 5
-          done
-          exit 1
+          create-dmg \
+            --volname "KeyWipe" \
+            --background docs/dmg-bg.png \
+            --window-pos 200 160 \
+            --window-size 560 320 \
+            --icon-size 112 \
+            --icon "KeyWipe.app" 132 140 \
+            --app-drop-link 420 140 \
+            --hide-extension "KeyWipe.app" \
+            --no-internet-enable \
+            "KeyWipe-${{ steps.version.outputs.version }}.dmg" dmg-root/
 
       - name: Publish GitHub Release
         env:
