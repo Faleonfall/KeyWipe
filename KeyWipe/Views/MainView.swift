@@ -34,6 +34,11 @@ struct MainView: View {
         controller.state == .needsPermission ? 480 : 370
     }
 
+    // Shared style for the non primary buttons: translucent with a border on
+    // any colorful background so they stay readable, plain gray otherwise.
+    private var supportKind: PillButton.Kind { locked || fancy ? .translucent : .secondary }
+    private var supportBordered: Bool { fancy && !locked }
+
     var body: some View {
         VStack(spacing: 24) {
             VStack(spacing: 10) {
@@ -70,12 +75,15 @@ struct MainView: View {
                     .shadow(color: .black.opacity(fancy ? 0.35 : 0), radius: 3, y: 1)
 
                 if controller.state == .needsPermission {
-                    PillButton(title: "Open Input Monitoring", systemImage: "eye", kind: .secondary)
-                    {
+                    PillButton(
+                        title: "Open Input Monitoring", systemImage: "eye",
+                        kind: supportKind, bordered: supportBordered
+                    ) {
                         PermissionManager.openInputMonitoringSettings()
                     }
                     PillButton(
-                        title: "Open Accessibility", systemImage: "accessibility", kind: .secondary
+                        title: "Open Accessibility", systemImage: "accessibility",
+                        kind: supportKind, bordered: supportBordered
                     ) {
                         PermissionManager.openAccessibilitySettings()
                     }
@@ -95,7 +103,7 @@ struct MainView: View {
 
                 PillButton(
                     title: "Turn off screen", systemImage: "moon.fill",
-                    kind: locked ? .translucent : .secondary
+                    kind: supportKind, bordered: supportBordered
                 ) {
                     controller.turnOffScreen()
                 }
@@ -116,19 +124,27 @@ struct MainView: View {
                 )
                 .ignoresSafeArea()
             } else if fancy {
-                TimelineView(.animation) { context in
-                    let angle =
-                        context.date.timeIntervalSinceReferenceDate
-                        .truncatingRemainder(dividingBy: 8) / 8 * 360
-                    AngularGradient(
-                        colors: [
-                            .purple, .blue, .cyan, .green, .yellow, .orange, .red, .pink, .purple,
-                        ],
-                        center: .center
-                    )
-                    .rotationEffect(.degrees(angle))
-                    .scaleEffect(1.7)  // cover the corners while rotating
-                    .ignoresSafeArea()
+                GeometryReader { geo in
+                    TimelineView(.animation) { context in
+                        let angle =
+                            context.date.timeIntervalSinceReferenceDate
+                            .truncatingRemainder(dividingBy: 8) / 8 * 360
+                        // A square with the window diagonal as its side keeps
+                        // every corner covered at any rotation and window size.
+                        let side =
+                            (geo.size.width * geo.size.width
+                            + geo.size.height * geo.size.height).squareRoot() + 2
+                        AngularGradient(
+                            colors: [
+                                .purple, .blue, .cyan, .green, .yellow, .orange, .red, .pink,
+                                .purple,
+                            ],
+                            center: .center
+                        )
+                        .frame(width: side, height: side)
+                        .rotationEffect(.degrees(angle))
+                        .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                    }
                 }
                 .ignoresSafeArea()
             } else {
@@ -158,6 +174,9 @@ private struct PillButton: View {
     let title: String
     let systemImage: String
     var kind: Kind = .prominent
+    // On the rainbow background a plain translucent fill is hard to read, so
+    // callers can add the same white border the hold to unlock button uses.
+    var bordered = false
     let action: () -> Void
 
     @State private var pressed = false
@@ -170,6 +189,7 @@ private struct PillButton: View {
             .frame(height: Metrics.pill)
             .foregroundStyle(kind == .secondary ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
             .background(fill, in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(bordered ? 0.5 : 0), lineWidth: 1))
             .brightness(hovering && !pressed ? 0.06 : 0)
             .scaleEffect(pressed ? 0.98 : (hovering ? 1.02 : 1))
             .shadow(color: .black.opacity(hovering ? 0.18 : 0), radius: 8, y: 3)
@@ -188,7 +208,7 @@ private struct PillButton: View {
         switch kind {
         case .prominent: AnyShapeStyle(Color.accentColor)
         case .secondary: AnyShapeStyle(.quaternary)
-        case .translucent: AnyShapeStyle(.white.opacity(0.18))
+        case .translucent: AnyShapeStyle(.white.opacity(bordered ? 0.28 : 0.18))
         }
     }
 }

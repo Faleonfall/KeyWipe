@@ -1,0 +1,89 @@
+# Builds KeyWipe and attaches a DMG + zip to a GitHub Release.
+#
+# The version comes from MARKETING_VERSION in the Xcode project: bump it in
+# Xcode, push to main, and this workflow publishes v<version>. Pushing again
+# with the same version (a fix, an amend) rebuilds it and replaces the
+# existing release, so v<version> always matches the latest main.
+
+name: Release
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # create the release and upload assets
+
+jobs:
+  release:
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read version from the Xcode project
+        id: version
+        run: |
+          version=$(sed -n 's/.*MARKETING_VERSION = \([^;]*\);/\1/p' \
+            KeyWipe.xcodeproj/project.pbxproj | head -1)
+          if [ -z "$version" ]; then
+            echo "error: MARKETING_VERSION not found in project.pbxproj" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build Release
+        run: |
+          xcodebuild \
+            -project KeyWipe.xcodeproj \
+            -scheme KeyWipe \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -derivedDataPath .build-ci \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_STYLE=Manual \
+            build
+
+      - name: Ad hoc sign
+        run: codesign --force --deep --sign - .build-ci/Build/Products/Release/KeyWipe.app
+
+      - name: Package zip
+        run: |
+          ditto -c -k --keepParent \
+            .build-ci/Build/Products/Release/KeyWipe.app \
+            "KeyWipe-${{ steps.version.outputs.version }}.zip"
+
+      - name: Package dmg
+        run: |
+          mkdir -p dmg-root
+          cp -R .build-ci/Build/Products/Release/KeyWipe.app dmg-root/
+          ln -s /Applications dmg-root/Applications
+          # hdiutil is flaky on CI runners (intermittent "resource busy"), retry a few times
+          for i in 1 2 3 4 5; do
+            if hdiutil create -volname "KeyWipe" -srcfolder dmg-root -ov -format UDZO \
+              "KeyWipe-${{ steps.version.outputs.version }}.dmg"; then
+              exit 0
+            fi
+            echo "hdiutil failed, retry $i"
+            sleep 5
+          done
+          exit 1
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Same version pushed again: drop the old release and its tag so the
+          # recreate below points at this commit with fresh assets and notes.
+          gh release delete "v${{ steps.version.outputs.version }}" \
+            --cleanup-tag --yes 2>/dev/null || true
+          gh release create "v${{ steps.version.outputs.version }}" \
+            --target "$GITHUB_SHA" \
+            --title "KeyWipe ${{ steps.version.outputs.version }}" \
+            --generate-notes \
+            "KeyWipe-${{ steps.version.outputs.version }}.dmg" \
+            "KeyWipe-${{ steps.version.outputs.version }}.zip"

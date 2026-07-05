@@ -4,6 +4,10 @@ A macOS app that locks the keyboard so you can wipe it down without typing,
 beeping, or triggering anything. Blocks every key system-wide, blacks out the
 screen for cleaning, and unlocks itself if the Mac ever sleeps or locks.
 
+<p align="center">
+  <img src="docs/app.png" alt="Main window" width="420">
+</p>
+
 ---
 
 ## 🧭 Features
@@ -21,7 +25,7 @@ screen for cleaning, and unlocks itself if the Mac ever sleeps or locks.
 
 * **Language:** Swift 6
 * **UI:** SwiftUI + AppKit
-* **Platform:** macOS 26+
+* **Platform:** macOS 15+
 * **Blocking:** CGEventTap on the session tap
 * **Architecture:** MV with a thin services layer
 * **Dependencies:** none
@@ -45,6 +49,15 @@ scripts/xc.sh which   # print the resolved paths
 KeyWipe needs **Input Monitoring** and **Accessibility** (System Settings ->
 Privacy & Security) and runs without a sandbox, since the event tap needs
 system-wide key access. Grant both, then relaunch.
+
+If a rebuild leaves the app stuck asking for permissions you already granted
+(each ad hoc rebuild changes the code signature, so macOS treats it as a new
+app), reset both and grant again:
+
+```bash
+tccutil reset ListenEvent com.kvolodymyr.KeyWipe
+tccutil reset Accessibility com.kvolodymyr.KeyWipe
+```
 
 ---
 
