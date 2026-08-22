@@ -12,7 +12,7 @@
 #     Certificate Type: Code Signing
 #
 # Usage:
-#   scripts/install.sh                  # find the app in /Volumes or ~/Downloads
+#   scripts/install.sh                  # find a mounted app, or mount the dmg in ~/Downloads
 #   scripts/install.sh path/to/KeyWipe.app
 #
 set -euo pipefail
@@ -20,24 +20,44 @@ set -euo pipefail
 IDENTITY="KeyWipe Signing"
 DEST="/Applications/KeyWipe.app"
 
+MOUNTED_DMG=""
+cleanup() {
+  if [ -n "$MOUNTED_DMG" ]; then
+    hdiutil detach "$MOUNTED_DMG" -quiet 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+
 # Locate the freshly downloaded app.
 SRC="${1:-}"
 if [ -z "$SRC" ]; then
-  for candidate in "/Volumes/KeyWipe/KeyWipe.app" "$HOME/Downloads/KeyWipe.app"; do
+  for candidate in /Volumes/*/KeyWipe.app "$HOME/Downloads/KeyWipe.app"; do
     if [ -d "$candidate" ]; then
       SRC="$candidate"
       break
     fi
   done
 fi
+if [ -z "$SRC" ]; then
+  # Nothing unpacked yet: mount the newest KeyWipe dmg from ~/Downloads ourselves.
+  DMG=$(ls -t "$HOME/Downloads"/KeyWipe*.dmg 2>/dev/null | head -n1 || true)
+  if [ -n "$DMG" ]; then
+    echo ">> mounting: $DMG"
+    MOUNT_POINT=$(hdiutil attach "$DMG" -nobrowse -readonly | tail -1 | awk -F'\t' '{print $NF}')
+    MOUNTED_DMG="$MOUNT_POINT"
+    if [ -d "$MOUNT_POINT/KeyWipe.app" ]; then
+      SRC="$MOUNT_POINT/KeyWipe.app"
+    fi
+  fi
+fi
 if [ -z "$SRC" ] || [ ! -d "$SRC" ]; then
-  echo "error: KeyWipe.app not found. Mount the dmg or unzip to ~/Downloads," >&2
+  echo "error: KeyWipe.app not found. Download the dmg to ~/Downloads," >&2
   echo "       or pass the path: scripts/install.sh path/to/KeyWipe.app" >&2
   exit 1
 fi
 
 # Require the personal certificate so the identity is stable across updates.
-if ! security find-identity -p codesigning -v 2>/dev/null | grep -q "$IDENTITY"; then
+if ! security find-certificate -c "$IDENTITY" login.keychain-db >/dev/null 2>&1; then
   echo "error: code signing identity '$IDENTITY' not found." >&2
   echo "Create it once in Keychain Access -> Certificate Assistant ->" >&2
   echo "Create a Certificate... (Self-Signed Root, Code Signing)." >&2
