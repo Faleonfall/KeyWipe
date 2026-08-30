@@ -127,7 +127,7 @@ final class ScreenDimmer {
     func hide() {
         guard !windows.isEmpty else { return }
         NSCursor.unhide()
-        windows.forEach { $0.orderOut(nil) }
+        for window in windows { window.orderOut(nil) }
         windows.removeAll()
         if let monitor = globalMonitor {
             NSEvent.removeMonitor(monitor)

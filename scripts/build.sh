@@ -7,9 +7,9 @@
 #   2. Isolated DerivedData (./.build-cli) -> never fights the Xcode session.
 #
 # Usage:
-#   scripts/xc.sh build   # build the app
-#   scripts/xc.sh clean   # remove the isolated DerivedData
-#   scripts/xc.sh which   # print the resolved paths
+#   scripts/build.sh build   # build the app
+#   scripts/build.sh clean   # remove the isolated DerivedData
+#   scripts/build.sh which   # print the resolved paths
 #
 set -euo pipefail
 
@@ -71,7 +71,7 @@ case "$cmd" in
     echo "derived: $DERIVED"
     ;;
   *)
-    echo "usage: scripts/xc.sh {build|clean|which}" >&2
+    echo "usage: scripts/build.sh {build|clean|which}" >&2
     exit 2
     ;;
 esac

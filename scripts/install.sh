@@ -2,8 +2,8 @@
 #
 # Installs a downloaded KeyWipe build into /Applications and re-signs it with
 # a personal self-made certificate, so every update keeps the same code
-# signing identity and macOS keeps the Input Monitoring and Accessibility
-# grants instead of treating each ad hoc release as a brand new app.
+# signing identity and macOS keeps the Accessibility grant instead of treating
+# each ad hoc release as a brand new app.
 #
 # One time setup per Mac (manual, Keychain Access):
 #   Keychain Access -> Certificate Assistant -> Create a Certificate...
@@ -21,7 +21,9 @@ IDENTITY="KeyWipe Signing"
 DEST="/Applications/KeyWipe.app"
 
 MOUNTED_DMG=""
+STAGE="$DEST.new"
 cleanup() {
+  rm -rf "$STAGE"
   if [ -n "$MOUNTED_DMG" ]; then
     hdiutil detach "$MOUNTED_DMG" -quiet 2>/dev/null || true
   fi
@@ -69,14 +71,20 @@ osascript -e 'tell application "KeyWipe" to quit' 2>/dev/null || true
 pkill -x KeyWipe 2>/dev/null || true
 sleep 1
 
-rm -rf "$DEST"
-ditto "$SRC" "$DEST"
+# Stage, sign and verify beside the target, and only swap in once it is known
+# good. Signing straight into place leaves a broken app installed whenever
+# codesign fails, e.g. when the keychain prompt is dismissed.
+rm -rf "$STAGE"
+ditto "$SRC" "$STAGE"
 
-xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
-codesign --force --deep --sign "$IDENTITY" "$DEST"
-codesign --verify --deep "$DEST"
+xattr -dr com.apple.quarantine "$STAGE" 2>/dev/null || true
+codesign --force --sign "$IDENTITY" "$STAGE"
+codesign --verify --deep --strict "$STAGE"
+
+rm -rf "$DEST"
+mv "$STAGE" "$DEST"
 
 echo ">> installed and signed as '$IDENTITY'"
-echo ">> first launch after the cert change asks for permissions once, then"
-echo ">> future updates installed with this script keep them"
+echo ">> first launch after the cert change asks for Accessibility once, then"
+echo ">> future updates installed with this script keep it"
 open "$DEST"

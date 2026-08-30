@@ -17,8 +17,8 @@ final class KeyboardBlocker {
 
     var isRunning: Bool { tap != nil }
 
-    // Installs the tap. Returns false if it could not be created
-    // (missing Input Monitoring / Accessibility permission).
+    // Installs the tap. Returns false if it could not be created, which in
+    // practice means Accessibility is not granted.
     // onUnlockCombo fires on the main thread when Esc + Backspace are held.
     // onKeyActivity fires on the main thread for any swallowed key, so callers
     // can react (e.g. dismiss the screen dimmer) even though keys are blocked.

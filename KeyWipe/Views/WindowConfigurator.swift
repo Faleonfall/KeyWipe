@@ -21,6 +21,9 @@ struct WindowConfigurator: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSView {
         let view = ZoomCatcherView()
+        // Capture the launch target: the app can open straight into the taller
+        // permission state, which .defaultSize does not know about.
+        let target = contentHeight
         DispatchQueue.main.async {
             guard let window = view.window else { return }
             window.isRestorable = false
@@ -39,6 +42,16 @@ struct WindowConfigurator: NSViewRepresentable {
             accessory.view = strip
             accessory.layoutAttribute = .left
             window.addTitlebarAccessoryViewController(accessory)
+
+            // Apply the launch height before centering, so a window that opens
+            // in the permission state is centered at its real size.
+            let delta = target - window.contentLayoutRect.height
+            if abs(delta) > 0.5 {
+                var frame = window.frame
+                frame.size.height += delta
+                window.setFrame(frame, display: false)
+            }
+            context.coordinator.lastHeight = target
 
             // Exact center. NSWindow.center() biases above the middle, so place
             // it on the visible frame midpoint instead.
@@ -59,8 +72,11 @@ struct WindowConfigurator: NSViewRepresentable {
         // Only act when the target actually changes, so normal re-renders (hover,
         // press) and a user zoom or manual resize are left alone.
         guard context.coordinator.lastHeight != contentHeight else { return }
-        context.coordinator.lastHeight = contentHeight
+        // Only record the height once it can actually be applied: on the first
+        // pass the view has no window yet, and caching here would make every
+        // later pass short-circuit above.
         guard let window = nsView.window else { return }
+        context.coordinator.lastHeight = contentHeight
 
         let delta = contentHeight - window.contentLayoutRect.height
         guard abs(delta) > 0.5 else { return }

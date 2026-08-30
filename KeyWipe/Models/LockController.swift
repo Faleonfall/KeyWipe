@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 
 // Drives the lock state and owns the keyboard blocker.
 @MainActor
@@ -14,6 +15,14 @@ final class LockController {
 
     private(set) var state: State = .idle
 
+    // Mirrored so SwiftUI can observe it: AXIsProcessTrusted is a plain
+    // function, so a view reading PermissionManager directly never redraws.
+    private(set) var hasAccessibility = false
+
+    // Escape hatch for a Mac that wants Input Monitoring as well. Normal setup
+    // never reaches it.
+    private(set) var tapFailedDespiteAccessibility = false
+
     private let blocker = KeyboardBlocker()
     private let dimmer = ScreenDimmer()
     private var blockerStartedForDim = false
@@ -22,6 +31,12 @@ final class LockController {
 
     init() {
         observeSafetyUnlocks()
+        // Evaluate, never prompt, so a cold launch is not a modal.
+        refreshPermissions()
+        if !hasAccessibility {
+            state = .needsPermission
+            startPermissionPolling()
+        }
     }
 
     // Auto-unlock if the screen locks, the Mac sleeps, or the session is
@@ -55,9 +70,10 @@ final class LockController {
     func lock() {
         guard !isLocked else { return }
 
-        guard PermissionManager.isReady else {
+        refreshPermissions()
+        guard hasAccessibility else {
             state = .needsPermission
-            PermissionManager.request()
+            PermissionManager.requestAccessibility()
             startPermissionPolling()
             return
         }
@@ -68,6 +84,9 @@ final class LockController {
                 onKeyActivity: { [weak self] in self?.dimmer.hide() }
             )
         else {
+            // Accessibility is granted and the tap still failed, so this Mac
+            // wants Input Monitoring too. Surface the fallback.
+            tapFailedDespiteAccessibility = true
             state = .needsPermission
             startPermissionPolling()
             return
@@ -81,9 +100,30 @@ final class LockController {
         state = .idle
     }
 
+    // MARK: - Permissions
+    func openAccessibilitySettings() {
+        PermissionManager.openAccessibilitySettings()
+    }
+
+    func openInputMonitoringSettings() {
+        PermissionManager.openInputMonitoringSettings()
+    }
+
+    // Tear the blocker down first: it remaps Caps Lock through hidutil and
+    // there is no app delegate to restore it on an abrupt terminate.
+    func restart() {
+        blocker.stop()
+        stopPermissionPolling()
+        PermissionManager.restartApp()
+    }
+
+    private func refreshPermissions() {
+        hasAccessibility = PermissionManager.hasAccessibility
+    }
+
     // MARK: - Permission polling
-    // While the permission rows are shown, poll so they clear themselves the
-    // moment both grants land, instead of waiting for another Lock tap.
+    // Clears the setup row the moment the grant lands, instead of waiting for
+    // another Lock tap.
     private var permissionTimer: Timer?
 
     private func startPermissionPolling() {
@@ -96,9 +136,14 @@ final class LockController {
                     self.stopPermissionPolling()
                     return
                 }
-                if PermissionManager.isReady {
-                    self.state = .idle
-                    self.stopPermissionPolling()
+                withAnimation(.smooth(duration: 0.25)) {
+                    self.refreshPermissions()
+                    // Hold the setup screen while the fallback is showing:
+                    // Accessibility alone did not produce a working tap.
+                    if self.hasAccessibility && !self.tapFailedDespiteAccessibility {
+                        self.state = .idle
+                        self.stopPermissionPolling()
+                    }
                 }
             }
         }

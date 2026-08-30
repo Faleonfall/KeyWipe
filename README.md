@@ -5,7 +5,7 @@ beeping, or triggering anything. Blocks every key system-wide, blacks out the
 screen for cleaning, and unlocks itself if the Mac ever sleeps or locks.
 
 <p align="center">
-  <img src="docs/app.png" alt="Main window" width="420">
+  <img src="docs/app.webp" alt="Main window" width="420">
 </p>
 
 ---
@@ -42,29 +42,30 @@ open KeyWipe.xcodeproj
 Build and run from Xcode, or use the CLI helper:
 
 ```bash
-scripts/xc.sh build   # build the app for macOS
-scripts/xc.sh which   # print the resolved paths
+scripts/build.sh build   # build the app for macOS
+scripts/build.sh which   # print the resolved paths
 ```
 
-KeyWipe needs **Input Monitoring** and **Accessibility** (System Settings ->
-Privacy & Security) and runs without a sandbox, since the event tap needs
-system-wide key access. Grant both, then relaunch.
+KeyWipe needs **Accessibility** (System Settings -> Privacy & Security) and
+runs without a sandbox, since the event tap needs system-wide key access. The
+grant applies live, so the app picks it up without a relaunch. Input Monitoring
+is not required: it gates listen-only taps, while KeyWipe installs an active
+tap that suppresses keys, and those are gated on Accessibility.
 
-To install a downloaded release without losing the grants on every update,
+To install a downloaded release without losing the grant on every update,
 create a self-signed "KeyWipe Signing" certificate once (Keychain Access ->
 Certificate Assistant -> Create a Certificate, type Code Signing) and install
 with:
 
 ```bash
-scripts/install.sh   # finds the mounted dmg or ~/Downloads, re-signs, installs
+scripts/install.sh   # mounts the dmg in ~/Downloads, re-signs, installs
 ```
 
-If a rebuild leaves the app stuck asking for permissions you already granted
+If a rebuild leaves the app stuck asking for a permission you already granted
 (each ad hoc rebuild changes the code signature, so macOS treats it as a new
-app), reset both and grant again:
+app), reset it and grant again:
 
 ```bash
-tccutil reset ListenEvent com.kvolodymyr.KeyWipe
 tccutil reset Accessibility com.kvolodymyr.KeyWipe
 ```
 

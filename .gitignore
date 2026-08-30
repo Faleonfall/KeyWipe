@@ -10,7 +10,7 @@ xcuserdata/
 DerivedData/
 build/
 
-# Isolated CLI build output (scripts/xc.sh)
+# Isolated CLI build output (scripts/build.sh)
 .build-cli/
 
 # Swift Package Manager
