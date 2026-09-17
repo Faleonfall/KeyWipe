@@ -39,12 +39,7 @@ git config core.hooksPath .githooks   # enable swift-format pre-commit hook
 open KeyWipe.xcodeproj
 ```
 
-Build and run from Xcode, or use the CLI helper:
-
-```bash
-scripts/build.sh build   # build the app for macOS
-scripts/build.sh which   # print the resolved paths
-```
+Build and run from Xcode.
 
 KeyWipe needs **Accessibility** (System Settings -> Privacy & Security) and
 runs without a sandbox, since the event tap needs system-wide key access. The
